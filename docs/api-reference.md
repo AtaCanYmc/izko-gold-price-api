@@ -1,10 +1,11 @@
-<!-- well-document · audit scorecard: G1:5 G2:5 G3:5 G4:5 G5:5 G6:5 · STATUS: PASS -->
-
 [← Back to Root Repository](../README.md)
 
 # API Reference
 
 Complete specification for the Flask REST endpoints and the `izko_gold_price_api` Python SDK.
+
+> [!WARNING]
+> Version 0.2.0 cannot read the redesigned IZKO page, so live scrapes return `504`. See [Upstream Status](architecture.md#upstream-status).
 
 ## Table of Contents
 
@@ -42,7 +43,7 @@ Response (`200 OK`):
 
 ### `GET /izko/bundle`
 
-Launches headless Chromium, scrapes all selectors defined under `label` in [`config.json`](../src/izko_gold_price_api/config.json), and returns the normalized price bundle.
+Returns the cached bundle if it is still fresh (30 seconds by default). Otherwise it opens headless Chromium, reads every element defined under `label` in [`config.json`](../src/izko_gold_price_api/config.json), and returns the normalized prices. A field is `null` when its element is missing.
 
 Request:
 
@@ -50,7 +51,7 @@ Request:
 curl -i http://127.0.0.1:5000/izko/bundle
 ```
 
-Response (`200 OK`):
+Response (`200 OK`, sample values):
 
 ```json
 {
@@ -106,15 +107,17 @@ Timeout Response (`504 Gateway Timeout`):
 
 All public symbols are exported from [`izko_gold_price_api`](../src/izko_gold_price_api/__init__.py).
 
-### `scrape(url=None, timeout=None, cfg=None) -> tuple[dict, int]`
+### `scrape(url=None, timeout=None, cfg=None, cache_ttl=None, use_cache=True) -> tuple[dict, int]`
 
-Executes a single headless Chromium scrape.
+Returns the payload and an HTTP-style status code. Upstream and validation failures are returned, not raised.
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `url` | `str \| None` | `cfg["url"]["izko"]` | Optional `http` or `https` URL override. |
 | `timeout` | `int \| None` | `cfg["url"]["timeout"]` | Optional selector wait timeout in milliseconds (`100` to `60000`). |
-| `cfg` | `dict \| None` | Module-level `config` | Optional configuration dictionary override. |
+| `cfg` | `dict \| None` | `load_config()` | Optional complete configuration dictionary. |
+| `cache_ttl` | `int \| None` | `cfg["url"]["cache_ttl"]` | Seconds to keep this result. `0` skips the cache. |
+| `use_cache` | `bool` | `True` | Set to `False` to skip both reading and writing the cache. |
 
 Example:
 
@@ -149,15 +152,26 @@ cfg = load_config()
 print(cfg["url"]["izko"])
 ```
 
+Environment variables override values from the file. See [Configuration Resolution](architecture.md#configuration-resolution).
+
+### `clear_cache() -> None`
+
+Discards every cached result in the current process.
+
+### `close_browser() -> None`
+
+Closes the browser owned by the calling thread. The main thread's browser also closes at interpreter exit.
+
 ## Configuration Schema
 
 | Section | Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `url` | `izko` | `str` | `"https://www.izko.org.tr/Home/GuncelKur"` | Upstream page URL. |
-| `url` | `timeout` | `int` | `10000` | Wait timeout in milliseconds (`100` to `60000`). |
+| `url` | `timeout` | `int` | `10000` | Wait timeout in milliseconds (`100` to `60000`). Overridden by `IZKO_TIMEOUT`. |
+| `url` | `cache_ttl` | `int` | `30` | Cache lifetime in seconds. `0` turns the cache off. Overridden by `IZKO_CACHE_TTL`. |
 | `label` | `<AssetName>` | `str` | DOM ID without `#` | Maps output field names to HTML element IDs on the target page. |
-| `api` | `host` | `str` | `"127.0.0.1"` | Flask bind address. |
-| `api` | `port` | `int` | `5000` | Flask bind port. |
-| `api` | `debug` | `bool` | `false` | Flask debug mode toggle. |
+| `api` | `host` | `str` | `"127.0.0.1"` | Flask bind address. Overridden by `IZKO_HOST`. |
+| `api` | `port` | `int` | `5000` | Flask bind port. Overridden by `IZKO_PORT`. |
+| `api` | `debug` | `bool` | `false` | Flask debug mode toggle. Overridden by `IZKO_DEBUG`. |
 | `api` | `rootMessage` | `str` | `"Welcome to izko API"` | Informational string included in `/izko`. |
 | `api` | `endpointList` | `dict` | `{"base": "/izko", "bundle": "/izko/bundle"}` | Route metadata dictionary. |
