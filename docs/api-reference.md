@@ -58,9 +58,9 @@ Response (`200 OK`, sample values):
     "22Ayar": 3180.0,
     "Ceyrek": 5720.0,
     "Cumhuriyet": 23450.0,
-    "Dolar": 34.25,
-    "Euro": 37.1,
-    "GramAltin": 3180.0,
+    "Dolar": null,
+    "Euro": null,
+    "GramAltin": null,
     "PaketliHas": 3505.0,
     "Tarih": "14:30:00",
     "Yarim": 11440.0,
@@ -166,7 +166,7 @@ Does nothing. `scrape()` closes its own browser; the function remains so that co
 | `url` | `izko` | `str` | `"https://www.izko.org.tr/guncel-kur"` | Upstream page URL. |
 | `url` | `timeout` | `int` | `10000` | Wait timeout in milliseconds (`100` to `60000`). Overridden by `IZKO_TIMEOUT`. |
 | `url` | `cache_ttl` | `int` | `30` | Cache lifetime in seconds. `0` turns the cache off. Overridden by `IZKO_CACHE_TTL`. |
-| `label` | `<AssetName>` | `str` | DOM ID without `#` | Maps output field names to HTML element IDs on the target page. |
+| `label` | `<AssetName>` | `str \| None` | DOM ID without `#` | Maps output field names to HTML element IDs on the target page. A `null` ID keeps the field in the response with a `null` value, as for `GramAltin`, `Dolar`, and `Euro`, which IZKO no longer publishes. |
 | `api` | `host` | `str` | `"127.0.0.1"` | Flask bind address. Overridden by `IZKO_HOST`. |
 | `api` | `port` | `int` | `5000` | Flask bind port. Overridden by `IZKO_PORT`. |
 | `api` | `debug` | `bool` | `false` | Flask debug mode toggle. Overridden by `IZKO_DEBUG`. |

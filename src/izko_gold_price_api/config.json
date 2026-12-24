@@ -8,14 +8,14 @@
     "22Ayar": "yirmiikiDiscount",
     "18Ayar": "onsekizDiscount",
     "14Ayar": "ondortDiscount",
-    "GramAltin": "gramLabel",
+    "GramAltin": null,
     "Cumhuriyet": "ataDiscount",
     "Ceyrek": "yeniceyrekDiscount",
     "Yarim": "yeniyarimDiscount",
     "Ziynet": "yenitamDiscount",
     "PaketliHas": "paketlihasDiscount",
-    "Dolar": "dolar",
-    "Euro": "euro",
+    "Dolar": null,
+    "Euro": null,
     "Tarih": "header-clock"
   },
   "api": {

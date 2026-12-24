@@ -13,8 +13,8 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "get_izko_prices",
         "description": (
-            "Scrape live gold and currency prices from the Izmir Jewelers Chamber (izko.org.tr). "
-            "Optionally filter by a single asset field such as GramAltin, Ceyrek, Cumhuriyet, Dolar, or Euro."
+            "Scrape live gold prices from the Izmir Jewelers Chamber (izko.org.tr). "
+            "Optionally filter by a single asset field such as 22Ayar, Ceyrek, or Cumhuriyet."
         ),
         "inputSchema": {
             "type": "object",
@@ -23,7 +23,8 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "Optional single field name from priceList "
-                        "(22Ayar, 18Ayar, 14Ayar, GramAltin, Cumhuriyet, Ceyrek, Yarim, Ziynet, PaketliHas, Dolar, Euro, Tarih)."
+                        "(22Ayar, 18Ayar, 14Ayar, GramAltin, Cumhuriyet, Ceyrek, Yarim, Ziynet, PaketliHas, Dolar, Euro, Tarih). "
+                        "GramAltin, Dolar, and Euro are always null because IZKO no longer publishes them."
                     ),
                 },
                 "timeout": {
@@ -60,8 +61,8 @@ RESOURCES: list[dict[str, Any]] = [
     },
     {
         "uri": "izko://prices",
-        "name": "IZKO Live Gold and Currency Prices",
-        "description": "Live gold and currency price bundle scraped from izko.org.tr.",
+        "name": "IZKO Live Gold Prices",
+        "description": "Live gold price bundle scraped from izko.org.tr.",
         "mimeType": "application/json",
     },
 ]

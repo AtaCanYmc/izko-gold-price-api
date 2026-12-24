@@ -83,7 +83,7 @@ def scrape(
     target_url = url if url is not None else active_cfg["url"]["izko"]
     wait_timeout = timeout if timeout is not None else active_cfg["url"]["timeout"]
     ttl = cache_ttl if cache_ttl is not None else active_cfg["url"].get("cache_ttl", 30)
-    labels: dict[str, str] = active_cfg["label"]
+    labels: dict[str, str | None] = active_cfg["label"]
 
     if not target_url:
         return {"error": "URL param is required", "code": "MISSING_URL"}, 500
@@ -122,7 +122,7 @@ def scrape(
             anchor.wait_for(timeout=wait_timeout)
 
             for name, id_ in labels.items():
-                element = page.query_selector(f"#{id_}")
+                element = page.query_selector(f"#{id_}") if id_ else None
                 price_result[name] = to_float(element.inner_text().strip()) if element else None
     except Exception as exc:
         if _is_timeout_exception(exc):

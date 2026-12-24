@@ -101,7 +101,7 @@ sequenceDiagram
     Host->>Server: {"jsonrpc":"2.0","id":1,"method":"initialize"}
     Server-->>Host: capabilities (tools, resources) + serverInfo
     Host->>Server: {"jsonrpc":"2.0","method":"notifications/initialized"}
-    Host->>Server: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_izko_prices","arguments":{"field":"GramAltin"}}}
+    Host->>Server: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_izko_prices","arguments":{"field":"Ceyrek"}}}
     Server->>Scraper: scrape(timeout=None)
     Scraper-->>Server: payload, HTTP 200
     Server-->>Host: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"..."}],"isError":false}}
@@ -138,4 +138,4 @@ Add the server to Claude Desktop, Cursor, or Antigravity MCP settings:
 | Resource URI | MIME Type | Content |
 | :--- | :--- | :--- |
 | `izko://config` | `application/json` | Active configuration JSON document. |
-| `izko://prices` | `application/json` | Live scraped gold and currency price bundle. |
+| `izko://prices` | `application/json` | Live scraped gold price bundle. |

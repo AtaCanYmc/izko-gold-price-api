@@ -14,7 +14,7 @@ __version__ = "0.2.0"
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="izko-gold-price-api",
-        description="Izmir Jewelers Chamber (IZKO) gold and currency scraper SDK, CLI, Flask REST API, and MCP server.",
+        description="Izmir Jewelers Chamber (IZKO) gold price scraper SDK, CLI, Flask REST API, and MCP server.",
     )
     parser.add_argument(
         "-V",
@@ -53,7 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
         "-f",
         "--field",
         default=None,
-        help="Print only a specific field from priceList (e.g. GramAltin, Ceyrek, Dolar).",
+        help="Print only a specific field from priceList (e.g. 22Ayar, Ceyrek, Cumhuriyet).",
     )
     scrape_parser.add_argument("--url", default=None, help="Override target IZKO URL.")
     scrape_parser.add_argument("--timeout", type=int, default=None, help="Selector timeout in milliseconds.")

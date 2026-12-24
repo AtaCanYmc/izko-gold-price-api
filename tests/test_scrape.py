@@ -59,8 +59,12 @@ class ScrapeTest(unittest.TestCase):
             "Ziynet": 41000.0,
             "PaketliHas": 6207.43,
             "Tarih": "3:03:37",
+            # No longer published by IZKO; the keys stay for existing clients.
+            "GramAltin": None,
+            "Dolar": None,
+            "Euro": None,
         }
-        self.assertEqual({name: prices[name] for name in expected}, expected)
+        self.assertEqual(prices, expected)
 
     def test_times_out_when_prices_never_arrive(self):
         payload, status = scrape(url=self.url + "?never", timeout=1000, use_cache=False)

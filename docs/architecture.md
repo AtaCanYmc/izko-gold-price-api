@@ -44,7 +44,7 @@ flowchart TD
 
 ## Playwright Scraping Lifecycle
 
-The target page `https://www.izko.org.tr/guncel-kur` populates gold and currency prices dynamically in the browser DOM. A plain HTTP request without JavaScript execution returns unpopulated placeholder elements.
+The target page `https://www.izko.org.tr/guncel-kur` populates gold prices dynamically in the browser DOM. A plain HTTP request without JavaScript execution returns unpopulated placeholder elements.
 
 When `scrape()` is called:
 
@@ -52,7 +52,7 @@ When `scrape()` is called:
 2. **In-Memory TTL Cache Lookup**: If `use_cache=True` and `cache_ttl > 0` (default `30` seconds), `scrape()` checks the thread-safe `_response_cache` dictionary keyed by `(url, sorted_labels)`. A valid cache hit returns a deep copy of the cached payload immediately in memory without touching Playwright.
 3. **Browser Launch**: On a cache miss, `scrape()` starts `sync_playwright()` and a headless Chromium of its own and closes both before returning, which costs about 0.2 seconds. Browsers are not reused, for two reasons: Playwright's sync API is bound to the thread that started it, while Flask's development server handles each request on a new thread; and the IZKO page repaints old prices from `localStorage`, so a reused context could return stale values. The browser runs in the `Europe/Istanbul` time zone because the page clock follows it.
 4. **Navigation and Readiness Anchor**: `page.goto()` navigates to the target URL. The page shows `-` in place of every price until its first price message arrives, then fills them all at once, so `scrape()` waits until the `Cumhuriyet` element (`#ataDiscount` by default) contains a digit.
-5. **Element Iteration**: Each entry in the `label` map from [`config.json`](../src/izko_gold_price_api/config.json) is queried via `page.query_selector(f"#{id_}")`. If the element exists, its trimmed `inner_text()` is passed to `to_float()`. Missing selectors resolve to `None`. Each product has a `#<key>Discount` element (the "Satış" column, the cash price) and a `#<key>Regular` element ("K.K Satış", the credit card price); the bundled map uses the cash price.
+5. **Element Iteration**: Each entry in the `label` map from [`config.json`](../src/izko_gold_price_api/config.json) is queried via `page.query_selector(f"#{id_}")`. If the element exists, its trimmed `inner_text()` is passed to `to_float()`. Missing elements and `null` IDs resolve to `None`. Each product has a `#<key>Discount` element (the "Satış" column, the cash price) and a `#<key>Regular` element ("K.K Satış", the credit card price); the bundled map uses the cash price.
 6. **Structured Error Classification**: Playwright `TimeoutError` exceptions map to HTTP `504` (`UPSTREAM_TIMEOUT`). Other Playwright or network exceptions return HTTP `502` (`UPSTREAM_BAD_GATEWAY`). The browser is closed in every case.
 
 ```mermaid
