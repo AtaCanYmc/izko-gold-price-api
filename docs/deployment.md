@@ -51,7 +51,7 @@ The container runs Flask's development server, which has no authentication, TLS,
 
 - Put a reverse proxy with TLS and rate limiting in front of the service.
 - Keep `IZKO_CACHE_TTL` above `0` so that repeated requests do not each start Chromium.
-- Set a container memory limit and a restart policy. Each cache miss leaves a browser process open, as described in [Architecture](architecture.md#playwright-scraping-lifecycle).
+- Set a container memory limit and a restart policy. Each cache miss runs its own Chromium until the scrape ends, so simultaneous misses add up. See [Architecture](architecture.md#playwright-scraping-lifecycle).
 
 ## Automated Release Pipeline
 

@@ -4,9 +4,6 @@
 
 Complete specification for the Flask REST endpoints and the `izko_gold_price_api` Python SDK.
 
-> [!WARNING]
-> Version 0.2.0 cannot read the redesigned IZKO page, so live scrapes return `504`. See [Upstream Status](architecture.md#upstream-status).
-
 ## Table of Contents
 
 - [REST API Endpoints](#rest-api-endpoints)
@@ -43,7 +40,7 @@ Response (`200 OK`):
 
 ### `GET /izko/bundle`
 
-Returns the cached bundle if it is still fresh (30 seconds by default). Otherwise it opens headless Chromium, reads every element defined under `label` in [`config.json`](../src/izko_gold_price_api/config.json), and returns the normalized prices. A field is `null` when its element is missing.
+Returns the cached bundle if it is still fresh (30 seconds by default). Otherwise it opens headless Chromium, waits for the prices to load, reads every element defined under `label` in [`config.json`](../src/izko_gold_price_api/config.json), and returns the normalized prices. A field is `null` when its element is missing.
 
 Request:
 
@@ -61,15 +58,15 @@ Response (`200 OK`, sample values):
     "22Ayar": 3180.0,
     "Ceyrek": 5720.0,
     "Cumhuriyet": 23450.0,
-    "Dolar": 34.25,
-    "Euro": 37.1,
-    "GramAltin": 3180.0,
+    "Dolar": null,
+    "Euro": null,
+    "GramAltin": null,
     "PaketliHas": 3505.0,
     "Tarih": "14:30:00",
     "Yarim": 11440.0,
     "Ziynet": 22880.0
   },
-  "url": "https://www.izko.org.tr/Home/GuncelKur"
+  "url": "https://www.izko.org.tr/guncel-kur"
 }
 ```
 
@@ -79,7 +76,7 @@ Error Response (`502 Bad Gateway`):
 {
   "code": "UPSTREAM_BAD_GATEWAY",
   "error": "Upstream navigation or network failure",
-  "url": "https://www.izko.org.tr/Home/GuncelKur"
+  "url": "https://www.izko.org.tr/guncel-kur"
 }
 ```
 
@@ -89,7 +86,7 @@ Timeout Response (`504 Gateway Timeout`):
 {
   "code": "UPSTREAM_TIMEOUT",
   "error": "Upstream selector or navigation timed out",
-  "url": "https://www.izko.org.tr/Home/GuncelKur"
+  "url": "https://www.izko.org.tr/guncel-kur"
 }
 ```
 
@@ -101,7 +98,7 @@ Timeout Response (`504 Gateway Timeout`):
 | `400` | `INVALID_URL`, `INVALID_TIMEOUT`, `INVALID_CACHE_TTL` | `scrape()` | Target URL scheme is not `http`/`https`, `timeout` is outside `[100, 60000]` ms, or `cache_ttl < 0`. |
 | `500` | `MISSING_URL` | `scrape()` | Target URL is empty or missing from configuration. |
 | `502` | `UPSTREAM_BAD_GATEWAY` | `/izko/bundle`, `scrape()` | Upstream navigation failure, connection refusal, or Playwright browser error. |
-| `504` | `UPSTREAM_TIMEOUT` | `/izko/bundle`, `scrape()` | Playwright `TimeoutError` while navigating or waiting for `#ataLabel`. |
+| `504` | `UPSTREAM_TIMEOUT` | `/izko/bundle`, `scrape()` | Playwright `TimeoutError` while navigating or waiting for a price in `#ataDiscount`. |
 
 ## Python SDK Functions
 
@@ -160,16 +157,16 @@ Discards every cached result in the current process.
 
 ### `close_browser() -> None`
 
-Closes the browser owned by the calling thread. The main thread's browser also closes at interpreter exit.
+Does nothing. `scrape()` closes its own browser; the function remains so that code written for 0.2.x keeps importing.
 
 ## Configuration Schema
 
 | Section | Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `url` | `izko` | `str` | `"https://www.izko.org.tr/Home/GuncelKur"` | Upstream page URL. |
+| `url` | `izko` | `str` | `"https://www.izko.org.tr/guncel-kur"` | Upstream page URL. |
 | `url` | `timeout` | `int` | `10000` | Wait timeout in milliseconds (`100` to `60000`). Overridden by `IZKO_TIMEOUT`. |
 | `url` | `cache_ttl` | `int` | `30` | Cache lifetime in seconds. `0` turns the cache off. Overridden by `IZKO_CACHE_TTL`. |
-| `label` | `<AssetName>` | `str` | DOM ID without `#` | Maps output field names to HTML element IDs on the target page. |
+| `label` | `<AssetName>` | `str \| None` | DOM ID without `#` | Maps output field names to HTML element IDs on the target page. A `null` ID keeps the field in the response with a `null` value, as for `GramAltin`, `Dolar`, and `Euro`, which IZKO no longer publishes. |
 | `api` | `host` | `str` | `"127.0.0.1"` | Flask bind address. Overridden by `IZKO_HOST`. |
 | `api` | `port` | `int` | `5000` | Flask bind port. Overridden by `IZKO_PORT`. |
 | `api` | `debug` | `bool` | `false` | Flask debug mode toggle. Overridden by `IZKO_DEBUG`. |

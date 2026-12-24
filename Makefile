@@ -1,4 +1,4 @@
-.PHONY: help install run verify build check-dist publish docker-build docker-run clean
+.PHONY: help install run test verify build check-dist publish docker-build docker-run clean
 
 PYTHON ?= python3
 IMAGE_NAME ?= izko-gold-price-api
@@ -15,6 +15,9 @@ install: ## Paketi duzenlenebilir modda ve Chromium tarayicisini kurar / Install
 
 run: ## Flask REST API sunucusunu baslatir / Start the Flask REST API server
 	izko-gold-price-api
+
+test: ## Testleri kayitli HTML ornegiyle calistirir / Run the tests against the HTML fixture
+	$(PYTHON) -m unittest discover -s tests
 
 verify: ## Sozdizimi, yapilandirma ve dokumantasyon baglantilarini dogrular / Verify syntax, config, and doc links
 	$(PYTHON) -m py_compile src/izko_gold_price_api/__init__.py src/izko_gold_price_api/__main__.py src/izko_gold_price_api/app.py src/izko_gold_price_api/cli.py src/izko_gold_price_api/mcp.py src/izko_gold_price_api/scrape.py

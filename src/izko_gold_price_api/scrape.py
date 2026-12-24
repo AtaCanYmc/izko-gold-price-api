@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import atexit
 import copy
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -14,9 +14,7 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 MAX_TIMEOUT_MS = 60000
 MIN_TIMEOUT_MS = 100
 
-# ponytail: thread-local persistent Playwright context + in-memory dict TTL cache;
-# upgrade to Redis + browser pool if multi-worker process fleet needs shared cache.
-_browser_local = threading.local()
+# ponytail: in-memory dict TTL cache; upgrade to Redis if multi-worker process fleet needs shared cache.
 _cache_lock = threading.Lock()
 _response_cache: dict[tuple[Any, ...], tuple[float, dict[str, Any]]] = {}
 
@@ -58,39 +56,8 @@ def is_safe_http_url(url: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
-def _get_persistent_context():
-    ctx = getattr(_browser_local, "context", None)
-    browser = getattr(_browser_local, "browser", None)
-    if ctx is not None and browser is not None:
-        is_connected = getattr(browser, "is_connected", lambda: True)
-        if is_connected():
-            return ctx
-        close_browser()
-
-    from playwright.sync_api import sync_playwright
-
-    pw = sync_playwright().start()
-    browser = pw.chromium.launch(headless=True)
-    new_context_fn = getattr(browser, "new_context", None)
-    ctx = new_context_fn() if callable(new_context_fn) else browser
-    _browser_local.playwright = pw
-    _browser_local.browser = browser
-    _browser_local.context = ctx
-    return ctx
-
-
 def close_browser() -> None:
-    for attr, method in (("context", "close"), ("browser", "close"), ("playwright", "stop")):
-        obj = getattr(_browser_local, attr, None)
-        setattr(_browser_local, attr, None)
-        if obj is not None:
-            try:
-                getattr(obj, method)()
-            except Exception:
-                pass
-
-
-atexit.register(close_browser)
+    """Do nothing. Kept for callers of 0.2.x: scrape() now closes its own browser."""
 
 
 def clear_cache() -> None:
@@ -116,7 +83,7 @@ def scrape(
     target_url = url if url is not None else active_cfg["url"]["izko"]
     wait_timeout = timeout if timeout is not None else active_cfg["url"]["timeout"]
     ttl = cache_ttl if cache_ttl is not None else active_cfg["url"].get("cache_ttl", 30)
-    labels: dict[str, str] = active_cfg["label"]
+    labels: dict[str, str | None] = active_cfg["label"]
 
     if not target_url:
         return {"error": "URL param is required", "code": "MISSING_URL"}, 500
@@ -141,19 +108,22 @@ def scrape(
                     return copy.deepcopy(cached_payload), 200
                 _response_cache.pop(cache_key, None)
 
-    page = None
     try:
-        context = _get_persistent_context()
-        page = context.new_page()
-        page.goto(target_url, timeout=wait_timeout)
-        page.wait_for_selector(
-            selector=f'#{labels.get("Cumhuriyet", "ataLabel")}',
-            timeout=wait_timeout,
-        )
+        from playwright.sync_api import sync_playwright
 
-        for name, id_ in labels.items():
-            element = page.query_selector(f"#{id_}")
-            price_result[name] = to_float(element.inner_text().strip()) if element else None
+        # Playwright's sync API is bound to its thread, and Flask may use a new thread per request, so each
+        # scrape owns its browser. That also keeps localStorage empty: the page repaints old prices from it.
+        with sync_playwright() as pw, pw.chromium.launch(headless=True) as browser:
+            # The page clock follows the browser's time zone.
+            page = browser.new_page(timezone_id="Europe/Istanbul")
+            page.goto(target_url, timeout=wait_timeout)
+            # The page shows "-" in every price until its first price message arrives, then fills all of them at once.
+            anchor = page.locator(f'#{labels.get("Cumhuriyet", "ataDiscount")}', has_text=re.compile(r"\d"))
+            anchor.wait_for(timeout=wait_timeout)
+
+            for name, id_ in labels.items():
+                element = page.query_selector(f"#{id_}") if id_ else None
+                price_result[name] = to_float(element.inner_text().strip()) if element else None
     except Exception as exc:
         if _is_timeout_exception(exc):
             return {
@@ -161,18 +131,11 @@ def scrape(
                 "code": "UPSTREAM_TIMEOUT",
                 "url": target_url,
             }, 504
-        close_browser()
         return {
             "error": "Upstream navigation or network failure",
             "code": "UPSTREAM_BAD_GATEWAY",
             "url": target_url,
         }, 502
-    finally:
-        if page is not None:
-            try:
-                page.close()
-            except Exception:
-                pass
 
     payload: dict[str, Any] = {
         "url": target_url,

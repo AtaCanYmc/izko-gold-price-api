@@ -53,3 +53,9 @@ Run the documentation link checker and Python bytecode compiler from the reposit
 ```bash
 make verify
 ```
+
+Run the tests, which scrape a local copy of the page in [`tests/fixtures`](../tests/fixtures/guncel-kur.html):
+
+```bash
+make test
+```

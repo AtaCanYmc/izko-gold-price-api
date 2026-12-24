@@ -12,12 +12,9 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Gold and currency rates from the Izmir Chamber of Jewelers (İZKO, `izko.org.tr`) as clean JSON. IZKO publishes no API and renders its prices with JavaScript, so this package reads the page with headless Chromium and turns `23.450,75` into `23450.75`. Use it as a REST API, a command-line tool, a Python library, or an MCP server.
+Gold prices from the Izmir Chamber of Jewelers (İZKO, `izko.org.tr`) as clean JSON. IZKO publishes no API and renders its prices with JavaScript, so this package reads the page with headless Chromium and turns `23.450,75` into `23450.75`. Use it as a REST API, a command-line tool, a Python library, or an MCP server.
 
 [Website](https://atacanymc.com.tr/izko-gold-price-api/) | [Documentation](docs/README.md) | [Changelog](CHANGELOG.md) | [Roadmap](ROADMAP.md)
-
-> [!WARNING]
-> **Live scraping is currently broken.** IZKO redesigned its price page (confirmed on 2026-12-24). The element IDs this package reads no longer exist, so scrapes in version 0.2.0 end with `504 UPSTREAM_TIMEOUT`. The new page also no longer lists USD or EUR. See [Upstream status](docs/architecture.md#upstream-status).
 
 ## Contents
 
@@ -124,34 +121,34 @@ The values below are samples.
     "22Ayar": 3180.0,
     "Ceyrek": 5720.0,
     "Cumhuriyet": 23450.0,
-    "Dolar": 34.25,
-    "Euro": 37.1,
-    "GramAltin": 3180.0,
+    "Dolar": null,
+    "Euro": null,
+    "GramAltin": null,
     "PaketliHas": 3505.0,
     "Tarih": "14:30:00",
     "Yarim": 11440.0,
     "Ziynet": 22880.0
   },
-  "url": "https://www.izko.org.tr/Home/GuncelKur"
+  "url": "https://www.izko.org.tr/guncel-kur"
 }
 ```
 
 | Field | Element ID | Meaning |
 | :--- | :--- | :--- |
-| `22Ayar` | `#yirmiikiLabel` | 22 karat gold |
-| `18Ayar` | `#onsekizLabel` | 18 karat gold |
-| `14Ayar` | `#ondortLabel` | 14 karat gold |
-| `GramAltin` | `#gramLabel` | Gram gold |
-| `Cumhuriyet` | `#ataLabel` | Cumhuriyet coin; its element also signals that the page is ready |
-| `Ceyrek` | `#yeniceyrekLabel` | Quarter coin, new mint |
-| `Yarim` | `#yeniyarimLabel` | Half coin, new mint |
-| `Ziynet` | `#yenitamLabel` | Full ziynet coin, new mint |
-| `PaketliHas` | `#ons` | Packaged fine gold |
-| `Dolar` | `#dolar` | USD/TRY rate |
-| `Euro` | `#euro` | EUR/TRY rate |
-| `Tarih` | `#clock` | Time shown on the source page, as a string |
+| `22Ayar` | `#yirmiikiDiscount` | 22 karat gold |
+| `18Ayar` | `#onsekizDiscount` | 18 karat gold |
+| `14Ayar` | `#ondortDiscount` | 14 karat gold |
+| `GramAltin` | None | Always `null`; IZKO no longer lists gram gold |
+| `Cumhuriyet` | `#ataDiscount` | Cumhuriyet coin; its element also signals that the page is ready |
+| `Ceyrek` | `#yeniceyrekDiscount` | Quarter coin, new mint |
+| `Yarim` | `#yeniyarimDiscount` | Half coin, new mint |
+| `Ziynet` | `#yenitamDiscount` | Full ziynet coin, new mint |
+| `PaketliHas` | `#paketlihasDiscount` | Packaged fine gold |
+| `Dolar` | None | Always `null`; IZKO no longer lists USD |
+| `Euro` | None | Always `null`; IZKO no longer lists EUR |
+| `Tarih` | `#header-clock` | Time shown on the source page, as a string |
 
-A field is `null` when its element is missing from the page. Text that is not a number stays a string. Failures return a JSON object with `code` and `error`; the [API reference](docs/api-reference.md#http-status-codes) lists every code.
+Prices are the "Satış" column, the cash price, not the credit card price ("K.K Satış"). A field is `null` when its element is missing from the page. Text that is not a number stays a string. Failures return a JSON object with `code` and `error`; the [API reference](docs/api-reference.md#http-status-codes) lists every code.
 
 ## Configuration
 

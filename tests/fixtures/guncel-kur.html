@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Reduced copy of https://www.izko.org.tr/guncel-kur, captured 2026-12-24.
+     Like the real page, it shows "-" until a price message arrives and
+     repaints prices saved in localStorage as soon as it loads. -->
+<html lang="tr">
+<meta charset="utf-8">
+<div id="header-date">24 Aralık Perşembe</div>
+<div id="header-clock">3:03:37</div>
+<div>22 Ayar <span id="yirmiikiRegular">-</span> <span id="yirmiikiDiscount">-</span></div>
+<div>18 Ayar <span id="onsekizRegular">-</span> <span id="onsekizDiscount">-</span></div>
+<div>14 Ayar <span id="ondortRegular">-</span> <span id="ondortDiscount">-</span></div>
+<div>Ata Altın <span id="ataRegular">-</span> <span id="ataDiscount">-</span></div>
+<div>Eski Çeyrek <span id="eskiceyrekRegular">-</span> <span id="eskiceyrekDiscount">-</span></div>
+<div>Yeni Çeyrek <span id="yeniceyrekRegular">-</span> <span id="yeniceyrekDiscount">-</span></div>
+<div>Eski Yarım <span id="eskiyarimRegular">-</span> <span id="eskiyarimDiscount">-</span></div>
+<div>Yeni Yarım <span id="yeniyarimRegular">-</span> <span id="yeniyarimDiscount">-</span></div>
+<div>Eski Ziynet <span id="eskitamRegular">-</span> <span id="eskitamDiscount">-</span></div>
+<div>Yeni Ziynet <span id="yenitamRegular">-</span> <span id="yenitamDiscount">-</span></div>
+<div>Paketli Has <span id="paketlihasRegular">-</span> <span id="paketlihasDiscount">-</span></div>
+<div>Has Altın <span id="hasaltinDiscount">-</span></div>
+<script>
+  const prices = {
+    yirmiiki: "5.890", onsekiz: "5.650", ondort: "5.400", ata: "41.600",
+    eskiceyrek: "10.200", yeniceyrek: "10.250", eskiyarim: "20.400", yeniyarim: "20.500",
+    eskitam: "40.800", yenitam: "41.000", paketlihas: "6.207,43", hasaltin: "6.095,24",
+  };
+  const show = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+  const saved = localStorage.getItem("ataDiscount");
+  if (saved) show("ataDiscount", saved);
+
+  if (location.search !== "?never") setTimeout(() => {
+    for (const [key, price] of Object.entries(prices)) {
+      show(key + "Discount", price);
+      show(key + "Regular", "99.999"); // card price: must never be returned
+    }
+    localStorage.setItem("ataDiscount", "11.111"); // a later visit in this context sees a stale price
+  }, 300);
+</script>
+</html>

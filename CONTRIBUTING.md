@@ -37,6 +37,9 @@ python -c "import json; c = json.load(open('src/izko_gold_price_api/config.json'
 
 # 3. Verify Turkish decimal parsing (with virtualenv active)
 python -c "from izko_gold_price_api import to_float; assert to_float('3.180,50') == 3180.5"
+
+# 4. Run the tests (needs Chromium, does not contact IZKO)
+python -m unittest discover -s tests
 ```
 
 ## Pull Request Checklist

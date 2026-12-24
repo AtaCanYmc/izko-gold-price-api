@@ -94,6 +94,11 @@ jobs:
           assert data['endpointList']['bundle'] == '/izko/bundle'
           "
 
+      - name: Run tests against the HTML fixture
+        run: |
+          playwright install --with-deps --only-shell chromium
+          python -m unittest discover -s tests
+
       - name: Verify essential governance files
         run: |
           for f in README.md LICENSE CONTRIBUTING.md SECURITY.md ROADMAP.md pyproject.toml; do
