@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>izko-gold-price-api: Izmir gold prices as JSON</title>
+<meta name="description" content="Read the Izmir Chamber of Jewelers price board as JSON, from a REST API, a command line, Python, or an MCP client.">
+<meta name="theme-color" content="#4b0f22">
+<link rel="canonical" href="https://atacanymc.com.tr/izko-gold-price-api/">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="izko-gold-price-api">
+<meta property="og:description" content="The Izmir Chamber of Jewelers price board as JSON.">
+<meta property="og:url" content="https://atacanymc.com.tr/izko-gold-price-api/">
+<meta property="og:image" content="https://atacanymc.com.tr/izko-gold-price-api/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="velvet">
+  <header class="wrap top">
+    <a class="name" href="./"><img src="logo.svg" alt="" width="36" height="36">izko-gold-price-api</a>
+    <nav aria-label="Main">
+      <a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/docs/README.md">Docs</a>
+      <a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/README.tr.md" lang="tr" hreflang="tr">Türkçe</a>
+      <a href="https://github.com/AtaCanYmc/izko-gold-price-api">GitHub</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main">
+<div class="velvet">
+  <section class="wrap hero">
+    <div class="pitch">
+      <h1>Izmir’s gold price board, as JSON</h1>
+      <p>The Izmir Chamber of Jewelers (İZKO) posts gold prices on a web page and offers no API. This Python package reads the page and gives you numbers you can calculate with.</p>
+      <div class="install">
+        <code id="install">pip install izko-gold-price-api</code>
+        <button type="button" data-copy="install">Copy</button>
+      </div>
+    </div>
+
+    <figure class="board">
+      <div class="switch" role="group" aria-label="Price format" hidden>
+        <button type="button" data-view="printed" aria-pressed="true">On the board</button>
+        <button type="button" data-view="json" aria-pressed="false">In your code</button>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Item</th><th scope="col">Price</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-json="22Ayar" lang="tr">22 Ayar</th><td data-json="3180.0">3.180</td></tr>
+          <tr><th scope="row" data-json="Ceyrek" lang="tr">Yeni Çeyrek</th><td data-json="5720.0">5.720</td></tr>
+          <tr><th scope="row" data-json="Yarim" lang="tr">Yeni Yarım</th><td data-json="11440.0">11.440</td></tr>
+          <tr><th scope="row" data-json="Ziynet" lang="tr">Yeni Ziynet</th><td data-json="22880.0">22.880</td></tr>
+          <tr><th scope="row" data-json="Cumhuriyet" lang="tr">Ata Altın</th><td data-json="23450.75">23.450,75</td></tr>
+        </tbody>
+      </table>
+      <figcaption>Sample prices in Turkish lira, not live rates.</figcaption>
+    </figure>
+  </section>
+</div>
+
+<aside class="notice" aria-labelledby="notice-title">
+  <div class="wrap">
+    <h2 id="notice-title">Live prices are unavailable in version 0.2.0</h2>
+    <p>İZKO redesigned its price page, and the package cannot read the new layout yet. Requests return <code>504 UPSTREAM_TIMEOUT</code>. <a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/docs/architecture.md#upstream-status">Read what changed</a></p>
+  </div>
+</aside>
+
+<section class="wrap use" aria-labelledby="use-title">
+  <div class="intro">
+    <h2 id="use-title">Call it the way you work</h2>
+    <p>All four share one scraper and one configuration, so they return the same fields.</p>
+  </div>
+  <div class="tabs">
+    <div class="tablist" role="tablist" aria-label="Ways to use the package" hidden>
+      <button type="button" role="tab" id="t-rest" aria-controls="p-rest" aria-selected="true">REST API</button>
+      <button type="button" role="tab" id="t-cli" aria-controls="p-cli" aria-selected="false" tabindex="-1">Command line</button>
+      <button type="button" role="tab" id="t-py" aria-controls="p-py" aria-selected="false" tabindex="-1">Python</button>
+      <button type="button" role="tab" id="t-mcp" aria-controls="p-mcp" aria-selected="false" tabindex="-1">MCP</button>
+    </div>
+    <div class="panel" id="p-rest" aria-labelledby="t-rest">
+      <p>Start the server, then request the bundle from any language.</p>
+      <pre tabindex="0"><code>izko-gold-price-api serve
+curl http://127.0.0.1:5000/izko/bundle</code></pre>
+    </div>
+    <div class="panel" id="p-cli" aria-labelledby="t-cli">
+      <p>Print everything, or one field for a shell script.</p>
+      <pre tabindex="0"><code>izko-gold-price-api scrape --pretty
+izko-gold-price-api scrape --field Ceyrek</code></pre>
+    </div>
+    <div class="panel" id="p-py" aria-labelledby="t-py">
+      <p>Failures come back as a status code and a payload, not an exception.</p>
+      <pre tabindex="0"><code>from izko_gold_price_api import scrape
+
+payload, status = scrape()
+if status == 200:
+    print(payload["priceList"]["Ceyrek"])</code></pre>
+    </div>
+    <div class="panel" id="p-mcp" aria-labelledby="t-mcp">
+      <p>Add the server to Claude Desktop, Cursor, or another MCP client.</p>
+      <pre tabindex="0"><code>{
+  "mcpServers": {
+    "izko-gold-price": {
+      "command": "izko-gold-price-mcp"
+    }
+  }
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="wrap facts" aria-labelledby="facts-title">
+  <h2 id="facts-title">What to expect when it runs</h2>
+  <dl>
+    <div><dt>A real browser reads the page</dt><dd>İZKO fills in prices with JavaScript, so the package uses headless Chromium. Install it once with <code>playwright install chromium</code>.</dd></div>
+    <div><dt>Results are reused for 30 seconds</dt><dd>Repeated calls in the same process come from memory. Change the time with <code>IZKO_CACHE_TTL</code>, or set it to <code>0</code> to turn it off.</dd></div>
+    <div><dt>Errors tell you what failed</dt><dd><code>504</code> means the page took too long, <code>502</code> means it could not be reached, and <code>400</code> means the request was invalid.</dd></div>
+    <div><dt>You host it</dt><dd>There is no shared service, account, or key. The bundled server is for development, so put a proxy in front before exposing it.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap guides" aria-labelledby="guides-title">
+  <h2 id="guides-title">Guides</h2>
+  <ul>
+    <li><a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/docs/api-reference.md">API reference</a><span>Routes, status codes, and Python functions</span></li>
+    <li><a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/docs/cli-and-mcp.md">CLI and MCP</a><span>Commands, flags, tools, and resources</span></li>
+    <li><a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/docs/architecture.md">Architecture</a><span>How a scrape runs and where it can fail</span></li>
+    <li><a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/docs/deployment.md">Deployment</a><span>Docker, exposure, and releases</span></li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>An independent project, not affiliated with İZKO. The chamber publishes its prices as recommendations for information only.</p>
+    <p><a href="https://pypi.org/project/izko-gold-price-api/">PyPI</a> <a href="https://github.com/AtaCanYmc/izko-gold-price-api/issues">Report an issue</a> <a href="https://github.com/AtaCanYmc/izko-gold-price-api/blob/main/LICENSE">MIT license</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,5 +1,3 @@
-<!-- well-document · audit scorecard: G1:5 G2:5 G3:5 G4:5 G5:5 G6:5 · STATUS: PASS -->
-
 [← Back to Root Repository](../README.md)
 
 # Command-Line Interface and MCP Server Guide
@@ -38,9 +36,17 @@ izko-gold-price-api serve
 izko-gold-price-api serve --host 0.0.0.0 --port 8080 --no-debug
 ```
 
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--host` | `127.0.0.1` | Bind address. |
+| `--port` | `5000` | Listener port. |
+| `--debug`, `--no-debug` | `false` | Flask debug mode. |
+
+`--config` (`-c`) and `--version` (`-V`) are global flags. Put them before the subcommand, as in `izko-gold-price-api --config custom.json serve`.
+
 ### `scrape`
 
-Runs a one-shot headless Chromium scrape from the terminal and prints the result to `stdout`.
+Runs a one-shot headless Chromium scrape from the terminal and prints the result to `stdout`. On failure it prints the error JSON to `stderr` and exits with status `1`.
 
 ```bash
 # Compact single-line JSON output
@@ -50,9 +56,20 @@ izko-gold-price-api scrape
 izko-gold-price-api scrape --pretty
 
 # Single field extraction for shell scripts
-GRAM_PRICE=$(izko-gold-price-api scrape --field GramAltin)
-echo "24K Gram Gold: $GRAM_PRICE TRY"
+QUARTER=$(izko-gold-price-api scrape --field Ceyrek)
+echo "Quarter coin: $QUARTER TRY"
 ```
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--field`, `-f` | All fields | Print one field from `priceList`. |
+| `--pretty` | `false` | Indent the JSON output by 2 spaces. |
+| `--url` | `url.izko` | Read a different `http` or `https` page for this run. |
+| `--timeout` | `10000` | Wait limit in milliseconds, from `100` to `60000`. |
+| `--cache-ttl` | `30` | Cache lifetime in seconds. |
+| `--no-cache` | `false` | Skip the cache. |
+
+The cache lives in memory, so it never carries over from one `scrape` command to the next.
 
 ### `config`
 
@@ -113,7 +130,7 @@ Add the server to Claude Desktop, Cursor, or Antigravity MCP settings:
 
 | Tool Name | Input Arguments | Output |
 | :--- | :--- | :--- |
-| `get_izko_prices` | `field` (`string`, optional), `timeout` (`integer`, `100` to `60000`, optional) | Full `priceList` JSON or a single `{field, value, url}` JSON object when `field` is specified. |
+| `get_izko_prices` | `field` (`string`, optional), `timeout` (`integer`, `100` to `60000`, optional), `use_cache` (`boolean`, default `true`) | Full `priceList` JSON or a single `{field, value, url}` JSON object when `field` is specified. |
 | `get_izko_config` | None | Active configuration JSON from `load_config()`. |
 
 ### Resources (`resources/list`, `resources/read`)

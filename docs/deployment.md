@@ -1,5 +1,3 @@
-<!-- well-document · audit scorecard: G1:5 G2:5 G3:5 G4:5 G5:5 G6:5 · STATUS: PASS -->
-
 [← Back to Root Repository](../README.md)
 
 # Deployment and Release Pipeline
@@ -10,8 +8,10 @@ Operational guide for running `izko-gold-price-api` in Docker containers and pub
 
 - [Docker Container Deployment](#docker-container-deployment)
 - [Container Security Model](#container-security-model)
+- [Exposing the Service](#exposing-the-service)
 - [Automated Release Pipeline](#automated-release-pipeline)
 - [PyPI Trusted Publisher Configuration](#pypi-trusted-publisher-configuration)
+- [Website](#website)
 
 ## Docker Container Deployment
 
@@ -45,6 +45,14 @@ docker run -d \
 2. **Debug Disabled**: The container entrypoint runs `izko-gold-price-api serve --host 0.0.0.0 --port 5000 --no-debug`.
 3. **Build Context Isolation**: [`.dockerignore`](../.dockerignore) strips `.git`, `.github`, virtual environments, and local `.env` files from the Docker build context.
 
+## Exposing the Service
+
+The container runs Flask's development server, which has no authentication, TLS, or rate limiting. A `gunicorn` entry point is planned in the [roadmap](../ROADMAP.md). Until then:
+
+- Put a reverse proxy with TLS and rate limiting in front of the service.
+- Keep `IZKO_CACHE_TTL` above `0` so that repeated requests do not each start Chromium.
+- Set a container memory limit and a restart policy. Each cache miss leaves a browser process open, as described in [Architecture](architecture.md#playwright-scraping-lifecycle).
+
 ## Automated Release Pipeline
 
 Releases are automated by [`.github/workflows/release-please.yml`](../.github/workflows/release-please.yml) and configured in [`release-please-config.json`](../release-please-config.json).
@@ -76,3 +84,13 @@ Configure the repository on `https://pypi.org/manage/account/publishing/` with t
 | **Repository name** | `izko-gold-price-api` |
 | **Workflow name** | `release-please.yml` |
 | **Environment name** | `pypi` |
+
+## Website
+
+[`site/`](../site) holds the static project page. It has no build step. [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes the folder to GitHub Pages whenever it changes on `main`.
+
+The first deployment requires **Settings > Pages > Source** to be set to **GitHub Actions**. To preview the page locally:
+
+```bash
+python3 -m http.server 8000 --directory site
+```

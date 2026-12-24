@@ -1,9 +1,7 @@
-<!-- well-document · audit scorecard: G1:5 G2:5 G3:5 G4:5 G5:5 G6:5 · STATUS: PASS -->
-
-[← Read Original in English](README.md)
+[English](README.md)
 
 <p align="center">
-  <img src="docs/logo.svg" alt="izko-gold-price-api logo" width="140" height="140">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/izko-gold-price-api/main/docs/logo.svg" alt="izko-gold-price-api logo" width="140" height="140">
 </p>
 
 # izko-gold-price-api
@@ -14,130 +12,93 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-İzmir Kuyumcular Odası (`izko.org.tr`) güncel altın ve döviz kurlarını Playwright tabanlı başsız Chromium ile kazıyan Flask REST API servisi ve Python paketi.
+İzmir Kuyumcular Odası'nın (İZKO, `izko.org.tr`) altın ve döviz fiyatlarını temiz JSON olarak sunar. İZKO'nun bir API'si yoktur ve fiyatlar sayfaya JavaScript ile yüklenir. Bu paket sayfayı başsız Chromium ile okur ve `23.450,75` değerini `23450.75` sayısına çevirir. REST API, komut satırı aracı, Python kütüphanesi veya MCP sunucusu olarak kullanılabilir.
+
+[Web sitesi](https://atacanymc.com.tr/izko-gold-price-api/) | [Belgeler](docs/README.md) | [Değişiklikler](CHANGELOG.md) | [Yol haritası](ROADMAP.md)
+
+> [!WARNING]
+> **Canlı veri çekme şu anda çalışmıyor.** İZKO fiyat sayfasını yeniledi (24.12.2026 tarihinde doğrulandı). Paketin okuduğu öğe kimlikleri artık sayfada yok; bu nedenle 0.2.0 sürümündeki istekler `504 UPSTREAM_TIMEOUT` ile sonuçlanıyor. Yeni sayfada dolar ve euro da yer almıyor. Ayrıntılar: [Upstream status](docs/architecture.md#upstream-status).
 
 ## İçindekiler
 
-- [Sistem Mimarisi](#sistem-mimarisi)
-- [PyPI Üzerinden Kurulum](#pypi-üzerinden-kurulum)
-- [Hızlı Başlangıç: Docker](#hızlı-başlangıç-docker)
-- [Yerel Geliştirme Kurulumu](#yerel-geliştirme-kurulumu)
-- [Komut Satırı Arayüzü](#komut-satırı-arayüzü)
-- [Model Context Protocol Sunucusu](#model-context-protocol-sunucusu)
-- [Python Kütüphanesi Olarak Kullanım](#python-kütüphanesi-olarak-kullanım)
-- [API Uç Noktaları](#api-uç-noktaları)
+- [Kurulum](#kurulum)
+- [Kullanım](#kullanım)
+- [Yanıt](#yanıt)
 - [Yapılandırma](#yapılandırma)
-- [PyPI Paketi Derleme ve Yayınlama](#pypi-paketi-derleme-ve-yayınlama)
-- [Dizin Yapısı](#dizin-yapısı)
-- [Test ve Doğrulama](#test-ve-doğrulama)
-- [Katkı ve Güvenlik](#katkı-ve-güvenlik)
+- [Sınırlar](#sınırlar)
+- [Belgeler](#belgeler)
+- [Geliştirme](#geliştirme)
 - [Lisans](#lisans)
 
-## Sistem Mimarisi
+## Kurulum
 
-Paket hem bir Python arayüzü (`izko_gold_price_api`) hem de bir Flask sunucu komut satırı girişi (`izko-gold-price-api`) sunar. `/izko/bundle` uç noktası veya `scrape()` fonksiyonu çağrıldığında [`scrape.py`](src/izko_gold_price_api/scrape.py) Playwright üzerinden başsız Chromium başlatır, `https://www.izko.org.tr/Home/GuncelKur` sayfasındaki `#ataLabel` DOM seçicisinin yüklenmesini bekler, tanımlı tüm etiket kimliklerini okur ve Türkçe ondalık biçimindeki sayıları IEEE 754 kayan noktalı (`float`) değerlere dönüştürür.
-
-```mermaid
-sequenceDiagram
-    participant Client as HTTP Client / Python Caller
-    participant Flask as Flask Server: izko_gold_price_api.app
-    participant Scraper as Playwright Scraper: izko_gold_price_api.scrape
-    participant IZKO as izko.org.tr/Home/GuncelKur
-
-    Client->>Flask: GET /izko/bundle
-    Flask->>Scraper: scrape()
-    Scraper->>IZKO: page.goto(url)
-    IZKO-->>Scraper: HTML + dynamic DOM labels
-    Scraper->>Scraper: wait_for_selector(#ataLabel)
-    Scraper->>Scraper: Extract inner_text and convert via to_float()
-    Scraper-->>Flask: dict payload, HTTP 200
-    Flask-->>Client: application/json
-```
-
-## PyPI Üzerinden Kurulum
-
-Paketi kurun ve Playwright Chromium tarayıcı ikilisini indirin:
+Python 3.10 veya daha yeni bir sürüm gerekir.
 
 ```bash
-# Install via PyPI
 pip install izko-gold-price-api
 playwright install chromium
-
-# Or install via Homebrew (macOS / Linux)
-brew install AtaCanYmc/tap/izko-gold-price-api
-playwright install chromium
-
-# Start the Flask REST API server
-izko-gold-price-api
 ```
 
-## Hızlı Başlangıç: Docker
+<details>
+<summary>Homebrew</summary>
 
-Servisi Chromium ve sistem bağımlılıkları önceden kurulmuş yalıtılmış bir konteyner içinde çalıştırın.
+Homebrew, `playwright` komutunu `PATH` içine eklemez. Chromium'u indirmek için paketle gelen kopyayı çağırın.
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/AtaCanYmc/izko-gold-price-api.git && cd izko-gold-price-api
+brew install AtaCanYmc/tap/izko-gold-price-api
+PLAYWRIGHT_NODEJS_PATH="$(brew --prefix node)/bin/node" \
+  "$(brew --prefix izko-gold-price-api)/libexec/bin/playwright" install chromium
+```
 
-# 2. Build and start the container
+</details>
+
+<details>
+<summary>Docker</summary>
+
+İmaj, Chromium'u ve gereken sistem kütüphanelerini içerir. Servis 5000 portunda çalışır.
+
+```bash
+git clone https://github.com/AtaCanYmc/izko-gold-price-api.git
+cd izko-gold-price-api
 make docker-build
 make docker-run
-
-# 3. Verify service metadata endpoint
-curl -f http://localhost:5000/izko
 ```
 
-## Yerel Geliştirme Kurulumu
+</details>
 
-Python 3.10 veya daha yeni bir sürüm ile macOS, Linux ya da Windows üzerinde paketi düzenlenebilir modda kurun.
+## Kullanım
+
+### REST API
 
 ```bash
-# 1. Create and activate a virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# 2. Install package in editable mode and download Chromium binary
-make install
-
-# 3. Start the Flask server via CLI entry point
-make run
+izko-gold-price-api serve
+curl -s http://127.0.0.1:5000/izko/bundle
 ```
 
-## Komut Satırı Arayüzü
+`GET /izko/bundle` fiyatları döndürür. `GET /izko` tarayıcı açmadan sunucu ayarlarını döndürür. macOS'ta 5000 portunu AirPlay Alıcısı kullanıyor olabilir; bu durumda `serve` komutuna `--port 8080` ekleyin.
 
-`izko-gold-price-api` komutu ve `python -m izko_gold_price_api` modül girişi [`cli.py`](src/izko_gold_price_api/cli.py) içinde üç alt komutla (`serve`, `scrape`, `config`) tanımlanmıştır.
+### Komut satırı
 
 ```bash
-# Start Flask server on custom host and port with debug disabled
-izko-gold-price-api serve --host 0.0.0.0 --port 8080 --no-debug
-
-# Scrape live rates once and pretty-print JSON to stdout
 izko-gold-price-api scrape --pretty
-
-# Query a single price field for shell pipelines
-izko-gold-price-api scrape --field GramAltin
-
-# Print active configuration JSON
-izko-gold-price-api config
+izko-gold-price-api scrape --field Ceyrek
 ```
 
-| Alt Komut / Bayrak | Kısa | Tip | Varsayılan | Açıklama |
-| :--- | :---: | :--- | :--- | :--- |
-| `--version` | `-V` | Bayrak | `false` | Paket sürümünü yazdırır ve çıkar. |
-| `--config` | `-c` | Yol | Paket içi `config.json` | Özel `config.json` dosya yolunu belirler. |
-| `serve --host` | Yok | String | `127.0.0.1` | Flask dinleme adresini ezer. |
-| `serve --port` | Yok | Integer | `5000` | Flask dinleme portunu ezer. |
-| `serve --debug` / `--no-debug` | Yok | Boolean | `false` | Flask hata ayıklama modunu açar veya kapatır. |
-| `scrape --field` | `-f` | String | Yok | `priceList` içinden tek bir alanı yazdırır. |
-| `scrape --pretty` | Yok | Bayrak | `false` | JSON çıktısını 2 boşluk girintiyle biçimlendirir. |
-| `scrape --url` | Yok | String | `url.izko` | Tek çalıştırma için hedef URL değerini ezer. |
-| `scrape --timeout` | Yok | Integer | `10000` | Seçici bekleme süresini milisaniye cinsinden ezer. |
-| `config` | Yok | Alt Komut | Yok | Etkin yapılandırma JSON içeriğini yazdırır ve çıkar. |
-| `mcp` | Yok | Alt Komut | Yok | `stdio` üzerinden MCP JSON-RPC 2.0 sunucusunu başlatır. |
+### Python
 
-## Model Context Protocol Sunucusu
+```python
+from izko_gold_price_api import scrape
 
-Paket [`mcp.py`](src/izko_gold_price_api/mcp.py) içinde ek bağımlılık gerektirmeyen bir Model Context Protocol (`MCP`) JSON-RPC 2.0 `stdio` sunucusu içerir. `izko-gold-price-mcp` veya `izko-gold-price-api mcp` komutuyla başlatılır.
+payload, status = scrape()
+if status == 200:
+    print(payload["priceList"]["Ceyrek"])
+else:
+    print(payload["code"], payload["error"])
+```
+
+### MCP sunucusu
+
+Claude Desktop veya Cursor gibi bir MCP istemcisinin yapılandırmasına şunu ekleyin:
 
 ```json
 {
@@ -149,59 +110,11 @@ Paket [`mcp.py`](src/izko_gold_price_api/mcp.py) içinde ek bağımlılık gerek
 }
 ```
 
-| MCP Yeteneği | Ad / URI | Açıklama |
-| :--- | :--- | :--- |
-| Araç (`Tool`) | `get_izko_prices` | Canlı İZKO altın ve döviz kurlarını kazır. İsteğe bağlı `field` ve `timeout` parametrelerini alır. |
-| Araç (`Tool`) | `get_izko_config` | Etkin URL, seçici zaman aşımı, DOM etiket kimlikleri ve API yapılandırmasını döndürür. |
-| Kaynak (`Resource`) | `izko://config` | Etkin yapılandırma JSON belgesi. |
-| Kaynak (`Resource`) | `izko://prices` | Canlı kazınmış kur paketi JSON belgesi. |
+Sunucuda iki araç (`get_izko_prices`, `get_izko_config`) ve iki kaynak (`izko://prices`, `izko://config`) bulunur. Tüm bayraklar ve parametreler [CLI ve MCP kılavuzunda](docs/cli-and-mcp.md) yer alır.
 
-## Python Kütüphanesi Olarak Kullanım
+## Yanıt
 
-Python kodunuzda `scrape`, `to_float` fonksiyonlarını veya Flask `app` nesnesini doğrudan içe aktarın:
-
-```python
-from izko_gold_price_api import scrape, to_float
-
-payload, status_code = scrape()
-if status_code == 200:
-    print(payload["priceList"]["GramAltin"])
-```
-
-## API Uç Noktaları
-
-### `GET /izko`
-
-[`config.json`](src/izko_gold_price_api/config.json) dosyasındaki etkin sunucu yapılandırmasını ve kayıtlı uç nokta yollarını döndürür.
-
-```bash
-curl -s http://127.0.0.1:5000/izko
-```
-
-Yanıt (`200 OK`):
-
-```json
-{
-  "debug": false,
-  "endpointList": {
-    "base": "/izko",
-    "bundle": "/izko/bundle"
-  },
-  "host": "127.0.0.1",
-  "port": 5000,
-  "rootMessage": "Welcome to izko API"
-}
-```
-
-### `GET /izko/bundle`
-
-Yapılandırılmış İZKO adresine canlı başsız Chromium sorgusu çalıştırır ve ayrıştırılmış kur listesini döndürür. Türkçe binlik ayırıcı `.` ve ondalık virgül `,` içeren sayısal metinler `float` tipine çevrilir. Saat bilgisi gibi sayısal olmayan değerler `str` olarak korunur.
-
-```bash
-curl -s http://127.0.0.1:5000/izko/bundle
-```
-
-Yanıt (`200 OK`):
+Aşağıdaki değerler örnektir.
 
 ```json
 {
@@ -223,121 +136,67 @@ Yanıt (`200 OK`):
 }
 ```
 
+| Alan | Öğe kimliği | Anlamı |
+| :--- | :--- | :--- |
+| `22Ayar` | `#yirmiikiLabel` | 22 ayar altın |
+| `18Ayar` | `#onsekizLabel` | 18 ayar altın |
+| `14Ayar` | `#ondortLabel` | 14 ayar altın |
+| `GramAltin` | `#gramLabel` | Gram altın |
+| `Cumhuriyet` | `#ataLabel` | Cumhuriyet altını; bu öğe sayfanın hazır olduğunu da gösterir |
+| `Ceyrek` | `#yeniceyrekLabel` | Yeni çeyrek altın |
+| `Yarim` | `#yeniyarimLabel` | Yeni yarım altın |
+| `Ziynet` | `#yenitamLabel` | Yeni tam ziynet altını |
+| `PaketliHas` | `#ons` | Paketli has altın |
+| `Dolar` | `#dolar` | USD/TRY kuru |
+| `Euro` | `#euro` | EUR/TRY kuru |
+| `Tarih` | `#clock` | Kaynak sayfadaki saat (metin) |
+
+Öğe sayfada yoksa alan `null` olur. Sayı olmayan metinler metin olarak kalır. Hatalar `code` ve `error` içeren bir JSON nesnesi döndürür; tüm kodlar [API başvurusunda](docs/api-reference.md#http-status-codes) listelenir.
+
 ## Yapılandırma
 
-Varsayılan çalışma zamanı ayarları [`src/izko_gold_price_api/config.json`](src/izko_gold_price_api/config.json) dosyasındadır. Kurulu paketi değiştirmeden harici bir yapılandırma dosyası kullanmak için `IZKO_CONFIG_PATH` ortam değişkenini tanımlayın.
+Varsayılan değerleri ortam değişkenleriyle değiştirebilirsiniz:
 
-### Sunucu ve Kazıyıcı Parametreleri
-
-| Anahtar Yolu | Ortam Değişkeni | Tip | Varsayılan | Zorunlu | Açıklama |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| `url.izko` | Yok | String | `https://www.izko.org.tr/Home/GuncelKur` | Evet | Playwright tarafından kazınan hedef URL. |
-| `url.timeout` | `IZKO_TIMEOUT` | Integer | `10000` | Evet | Milisaniye cinsinden DOM seçici bekleme zaman aşımı. |
-| `url.cache_ttl` | `IZKO_CACHE_TTL` | Integer | `30` | Hayır | Saniye cinsinden bellek içi yanıt önbellek süresi (`0` önbelleği kapatır). |
-| `api.host` | `IZKO_HOST` | String | `127.0.0.1` | Evet | Flask dinleme adresi. Docker içinde `0.0.0.0` yapılmalıdır. |
-| `api.port` | `IZKO_PORT` | Integer | `5000` | Evet | HTTP dinleme portu. |
-| `api.debug` | `IZKO_DEBUG` | Boolean | `false` | Evet | Flask hata ayıklama yeniden yükleyicisi. Üretimde `false` tutulmalıdır. |
-| `api.rootMessage` | Yok | String | `Welcome to izko API` | Hayır | `/izko` uç noktasında döndürülen bilgilendirme metni. |
-
-### DOM Seçici Eşlemesi (`label`)
-
-| Çıktı Alanı | Hedef DOM Kimliği | Varlık Türü |
+| Değişken | Varsayılan | Amacı |
 | :--- | :--- | :--- |
-| `22Ayar` | `#yirmiikiLabel` | 22 Ayar altın fiyatı |
-| `18Ayar` | `#onsekizLabel` | 18 Ayar altın fiyatı |
-| `14Ayar` | `#ondortLabel` | 14 Ayar altın fiyatı |
-| `GramAltin` | `#gramLabel` | 24 Ayar gram altın fiyatı |
-| `Cumhuriyet` | `#ataLabel` | Cumhuriyet altını fiyatı ve sayfa yüklenme referansı |
-| `Ceyrek` | `#yeniceyrekLabel` | Çeyrek altın fiyatı |
-| `Yarim` | `#yeniyarimLabel` | Yarım altın fiyatı |
-| `Ziynet` | `#yenitamLabel` | Tam Ziynet altın fiyatı |
-| `PaketliHas` | `#ons` | Paketli has altın / ons göstergesi |
-| `Dolar` | `#dolar` | USD/TRY döviz kuru |
-| `Euro` | `#euro` | EUR/TRY döviz kuru |
-| `Tarih` | `#clock` | Kaynak güncelleme saati |
+| `IZKO_HOST` | `127.0.0.1` | Sunucunun dinlediği adres |
+| `IZKO_PORT` | `5000` | Sunucunun dinlediği port |
+| `IZKO_DEBUG` | `false` | Flask hata ayıklama modu; üretimde kapalı tutun |
+| `IZKO_TIMEOUT` | `10000` | Milisaniye cinsinden sayfa bekleme sınırı (100 ile 60000 arası) |
+| `IZKO_CACHE_TTL` | `30` | Bir sonucun yeniden kullanılacağı saniye; `0` önbelleği kapatır |
+| `IZKO_CONFIG_PATH` | Paketteki dosya | Kendi eksiksiz `config.json` dosyanızın yolu |
 
-## PyPI Paketi Derleme ve Yayınlama
+Kaynak adresini veya öğe kimliklerini değiştirmek için [`config.json`](src/izko_gold_price_api/config.json) dosyasını kopyalayıp düzenleyin, ardından `IZKO_CONFIG_PATH` ile kopyayı gösterin.
 
-Birleştirilen her [Release Please](.github/workflows/release-please.yml) sürüm PR'ı, `sdist` ve `bdist_wheel` paketlerini otomatik derler ve `pypi` GitHub Actions ortamı üzerinden OpenID Connect (`OIDC`) Trusted Publisher (`pypa/gh-action-pypi-publish@release/v1`) ile PyPI üzerine yayınlar.
+## Sınırlar
 
-Paketleri yerelde derlemek ve doğrulamak için:
+- Bu proje bağımsızdır, İZKO ile bağlantısı yoktur.
+- İZKO, fiyatlarını bilgilendirme amaçlı tavsiye fiyatlar olarak yayımlar. Bunları işlem yapılabilir kotasyon olarak kullanmayın.
+- Paket, sayfanın HTML yapısına bağlıdır ve bu yapı değiştiğinde çalışmaz.
+- `serve` komutu Flask'ın geliştirme sunucusunu çalıştırır; kimlik doğrulama ve istek sınırı yoktur. Dışarıya açmadan önce [dağıtım kılavuzunu](docs/deployment.md) okuyun.
 
-```bash
-make build
-make publish
-```
+## Belgeler
 
-## Dizin Yapısı
+Kılavuzlar İngilizcedir.
 
-```text
-.
-├── .github/
-│   ├── CODEOWNERS
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.yml
-│   │   ├── config.yaml
-│   │   └── feature_request.yml
-│   ├── PULL_REQUEST_TEMPLATE/
-│   │   └── pull_request_template.md
-│   ├── dependabot.yml
-│   └── workflows/
-│       ├── ci.yml
-│       └── release-please.yml
-├── .dockerignore
-├── .editorconfig
-├── .gitattributes
-├── .gitignore
-├── .markdownlint.json
-├── .release-please-manifest.json
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── Dockerfile
-├── LICENSE
-├── Makefile
-├── README.md
-├── README.tr.md
-├── ROADMAP.md
-├── SECURITY.md
-├── docs/
-│   ├── README.md
-│   ├── api-reference.md
-│   ├── architecture.md
-│   ├── cli-and-mcp.md
-│   ├── deployment.md
-│   └── logo.svg
-├── pyproject.toml
-├── release-please-config.json
-├── requirements.txt
-└── src/
-    └── izko_gold_price_api/
-        ├── __init__.py
-        ├── __main__.py
-        ├── app.py
-        ├── cli.py
-        ├── config.json
-        ├── mcp.py
-        └── scrape.py
-```
+| Kılavuz | Kapsamı |
+| :--- | :--- |
+| [API başvurusu](docs/api-reference.md) | Uç noktalar, durum kodları, Python fonksiyonları, yapılandırma şeması |
+| [CLI ve MCP](docs/cli-and-mcp.md) | Tüm komutlar, bayraklar, araçlar ve kaynaklar |
+| [Mimari](docs/architecture.md) | Veri çekme akışı, önbellek, sayı çevirme, güvenlik sınırları |
+| [Dağıtım](docs/deployment.md) | Docker, sürümler, PyPI yayını, web sitesi |
 
-## Test ve Doğrulama
-
-Pull request açmadan önce yapılandırma sözdizimini, Python bayt kodu derlemesini ve dokümantasyon bağlantılarını doğrulayın:
+## Geliştirme
 
 ```bash
-# Run syntax, config schema, and markdown link verification
+python3 -m venv venv
+source venv/bin/activate
+make install
 make verify
-
-# Verify Turkish decimal normalization logic (with virtualenv active)
-python -c "from izko_gold_price_api import to_float; assert to_float('23.450,75') == 23450.75; assert to_float('14:30') == '14:30'"
 ```
 
-## Katkı ve Güvenlik
-
-- Detaylı teknik rehberler [docs/README.md](docs/README.md) dizininde yer alır.
-- Katkı süreci ve commit kuralları [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında açıklanmıştır.
-- Planlanan teknik kilometre taşları [ROADMAP.md](ROADMAP.md) dosyasında izlenir.
-- Güvenlik açığı bildirim adımları [SECURITY.md](SECURITY.md) dosyasında belirtilmiştir.
+Pull request açmadan önce [CONTRIBUTING.md](CONTRIBUTING.md) dosyasını okuyun. Güvenlik açıklarını [SECURITY.md](SECURITY.md) dosyasında anlatıldığı gibi özel olarak bildirin.
 
 ## Lisans
 
-[MIT Lisansı](LICENSE) altında yayınlanmıştır.
+[MIT](LICENSE)
