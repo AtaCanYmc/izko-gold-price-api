@@ -2,6 +2,20 @@
 
 All notable changes to `izko-gold-price-api` are documented in this file.
 
+## [0.2.1](https://github.com/AtaCanYmc/izko-gold-price-api/compare/v0.2.0...v0.2.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* restore scraping on the redesigned IZKO page and close leaked browsers ([#10](https://github.com/AtaCanYmc/izko-gold-price-api/issues/10)) ([baff833](https://github.com/AtaCanYmc/izko-gold-price-api/commit/baff8332bc14cac716e759b5baed44d36e25b3c2))
+
+
+### Documentation
+
+* add Homebrew tap badge and install command ([39da062](https://github.com/AtaCanYmc/izko-gold-price-api/commit/39da062c0c8e83393eb2f64a3635fb23ba57f1fe))
+* add square SVG logo and PyPI release badge ([cce6148](https://github.com/AtaCanYmc/izko-gold-price-api/commit/cce61482cc0aaf0fefa68112a0b90698bb53f1f3))
+* rewrite READMEs, correct guides, and add project website ([#9](https://github.com/AtaCanYmc/izko-gold-price-api/issues/9)) ([709c92d](https://github.com/AtaCanYmc/izko-gold-price-api/commit/709c92db11ba44806b9bbe79c6bdf1e43efce497))
+
 ## [0.1.1](https://github.com/AtaCanYmc/izko-gold-price-api/compare/v0.1.0...v0.1.1) (2026-11-21)
 
 
