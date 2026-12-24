@@ -1,10 +1,13 @@
 import functools
+import os
+import subprocess
 import threading
 import unittest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
-from izko_gold_price_api import scrape
+from izko_gold_price_api import app, load_config, scrape
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -12,6 +15,21 @@ FIXTURES = Path(__file__).parent / "fixtures"
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+def descendants():
+    """Return the PIDs of every process started, directly or not, by this one."""
+    ps = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True, check=True)
+    children = {}
+    for line in ps.stdout.splitlines():
+        pid, ppid = map(int, line.split())
+        children.setdefault(ppid, []).append(pid)
+    found, queue = set(), [os.getpid()]
+    while queue:
+        for pid in children.get(queue.pop(), []):
+            found.add(pid)
+            queue.append(pid)
+    return found
 
 
 class ScrapeTest(unittest.TestCase):
@@ -47,6 +65,24 @@ class ScrapeTest(unittest.TestCase):
     def test_times_out_when_prices_never_arrive(self):
         payload, status = scrape(url=self.url + "?never", timeout=1000, use_cache=False)
         self.assertEqual((status, payload["code"]), (504, "UPSTREAM_TIMEOUT"))
+
+    def test_requests_on_separate_threads_leave_no_browser_running(self):
+        cfg = load_config()
+        cfg["url"].update(izko=self.url, cache_ttl=0)
+        statuses = []
+
+        def request():
+            statuses.append(app.test_client().get("/izko/bundle").status_code)
+
+        with mock.patch("izko_gold_price_api.app.load_config", return_value=cfg):
+            for _ in range(3):
+                thread = threading.Thread(target=request)
+                thread.start()
+                thread.join()
+
+        self.assertEqual(statuses, [200, 200, 200])
+        # The only child left may be the ps call that takes this listing.
+        self.assertLessEqual(len(descendants()), 1)
 
 
 if __name__ == "__main__":
