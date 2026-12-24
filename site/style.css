@@ -72,11 +72,6 @@ code { font-family: var(--code); font-size: 0.88em; }
   @keyframes turn { from { opacity: 0; transform: rotateX(80deg); } }
 }
 
-/* Status */
-.notice { background: var(--gold); }
-.notice .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0.5rem 3rem; padding-block: 1.6rem; }
-.notice h2 { font-size: 1.25rem; letter-spacing: 0; line-height: 1.3; }
-
 /* Ways to call it */
 .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 2rem 3rem; padding-block: 5.5rem; }
 .intro p { margin-top: 1rem; max-width: 26rem; color: var(--muted); }
@@ -107,7 +102,7 @@ footer a { display: inline-block; margin-right: 1.25rem; }
 footer :focus-visible { outline-color: var(--gold); }
 
 @media (max-width: 54rem) {
-  .hero, .notice .wrap, .use, .guides { grid-template-columns: minmax(0, 1fr); }
+  .hero, .use, .guides { grid-template-columns: minmax(0, 1fr); }
   .hero { padding-block: 2rem 3.5rem; }
   .use { padding-block: 3.5rem; }
 }

@@ -19,7 +19,7 @@ Technical milestones for `izko-gold-price-api`, organized by target release stag
 
 ## v0.3.0: Production Hardening
 
-- [ ] Support the redesigned IZKO price page ([upstream status](docs/architecture.md#upstream-status)).
-- [ ] Share or close browsers across Flask request threads.
+- [x] Support the redesigned IZKO price page (`izko.org.tr/guncel-kur`).
+- [x] Close the browser after every scrape. This replaces the persistent context from v0.2.0, which leaked one Chromium per Flask request thread.
 - [ ] Add WSGI server entrypoint (`gunicorn`) for production container deployments.
-- [ ] Add unit and mocked DOM integration test suite under `tests/`.
+- [x] Add an HTML fixture integration test suite under `tests/`.

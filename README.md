@@ -16,9 +16,6 @@ Gold and currency rates from the Izmir Chamber of Jewelers (İZKO, `izko.org.tr`
 
 [Website](https://atacanymc.com.tr/izko-gold-price-api/) | [Documentation](docs/README.md) | [Changelog](CHANGELOG.md) | [Roadmap](ROADMAP.md)
 
-> [!WARNING]
-> **Live scraping is currently broken.** IZKO redesigned its price page (confirmed on 2026-12-24). The element IDs this package reads no longer exist, so scrapes in version 0.2.0 end with `504 UPSTREAM_TIMEOUT`. The new page also no longer lists USD or EUR. See [Upstream status](docs/architecture.md#upstream-status).
-
 ## Contents
 
 - [Install](#install)
@@ -132,26 +129,26 @@ The values below are samples.
     "Yarim": 11440.0,
     "Ziynet": 22880.0
   },
-  "url": "https://www.izko.org.tr/Home/GuncelKur"
+  "url": "https://www.izko.org.tr/guncel-kur"
 }
 ```
 
 | Field | Element ID | Meaning |
 | :--- | :--- | :--- |
-| `22Ayar` | `#yirmiikiLabel` | 22 karat gold |
-| `18Ayar` | `#onsekizLabel` | 18 karat gold |
-| `14Ayar` | `#ondortLabel` | 14 karat gold |
+| `22Ayar` | `#yirmiikiDiscount` | 22 karat gold |
+| `18Ayar` | `#onsekizDiscount` | 18 karat gold |
+| `14Ayar` | `#ondortDiscount` | 14 karat gold |
 | `GramAltin` | `#gramLabel` | Gram gold |
-| `Cumhuriyet` | `#ataLabel` | Cumhuriyet coin; its element also signals that the page is ready |
-| `Ceyrek` | `#yeniceyrekLabel` | Quarter coin, new mint |
-| `Yarim` | `#yeniyarimLabel` | Half coin, new mint |
-| `Ziynet` | `#yenitamLabel` | Full ziynet coin, new mint |
-| `PaketliHas` | `#ons` | Packaged fine gold |
+| `Cumhuriyet` | `#ataDiscount` | Cumhuriyet coin; its element also signals that the page is ready |
+| `Ceyrek` | `#yeniceyrekDiscount` | Quarter coin, new mint |
+| `Yarim` | `#yeniyarimDiscount` | Half coin, new mint |
+| `Ziynet` | `#yenitamDiscount` | Full ziynet coin, new mint |
+| `PaketliHas` | `#paketlihasDiscount` | Packaged fine gold |
 | `Dolar` | `#dolar` | USD/TRY rate |
 | `Euro` | `#euro` | EUR/TRY rate |
-| `Tarih` | `#clock` | Time shown on the source page, as a string |
+| `Tarih` | `#header-clock` | Time shown on the source page, as a string |
 
-A field is `null` when its element is missing from the page. Text that is not a number stays a string. Failures return a JSON object with `code` and `error`; the [API reference](docs/api-reference.md#http-status-codes) lists every code.
+Prices are the "Satış" column, the cash price, not the credit card price ("K.K Satış"). A field is `null` when its element is missing from the page. Text that is not a number stays a string. Failures return a JSON object with `code` and `error`; the [API reference](docs/api-reference.md#http-status-codes) lists every code.
 
 ## Configuration
 

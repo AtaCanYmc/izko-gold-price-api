@@ -16,9 +16,6 @@
 
 [Web sitesi](https://atacanymc.com.tr/izko-gold-price-api/) | [Belgeler](docs/README.md) | [Değişiklikler](CHANGELOG.md) | [Yol haritası](ROADMAP.md)
 
-> [!WARNING]
-> **Canlı veri çekme şu anda çalışmıyor.** İZKO fiyat sayfasını yeniledi (24.12.2026 tarihinde doğrulandı). Paketin okuduğu öğe kimlikleri artık sayfada yok; bu nedenle 0.2.0 sürümündeki istekler `504 UPSTREAM_TIMEOUT` ile sonuçlanıyor. Yeni sayfada dolar ve euro da yer almıyor. Ayrıntılar: [Upstream status](docs/architecture.md#upstream-status).
-
 ## İçindekiler
 
 - [Kurulum](#kurulum)
@@ -132,26 +129,26 @@ Aşağıdaki değerler örnektir.
     "Yarim": 11440.0,
     "Ziynet": 22880.0
   },
-  "url": "https://www.izko.org.tr/Home/GuncelKur"
+  "url": "https://www.izko.org.tr/guncel-kur"
 }
 ```
 
 | Alan | Öğe kimliği | Anlamı |
 | :--- | :--- | :--- |
-| `22Ayar` | `#yirmiikiLabel` | 22 ayar altın |
-| `18Ayar` | `#onsekizLabel` | 18 ayar altın |
-| `14Ayar` | `#ondortLabel` | 14 ayar altın |
+| `22Ayar` | `#yirmiikiDiscount` | 22 ayar altın |
+| `18Ayar` | `#onsekizDiscount` | 18 ayar altın |
+| `14Ayar` | `#ondortDiscount` | 14 ayar altın |
 | `GramAltin` | `#gramLabel` | Gram altın |
-| `Cumhuriyet` | `#ataLabel` | Cumhuriyet altını; bu öğe sayfanın hazır olduğunu da gösterir |
-| `Ceyrek` | `#yeniceyrekLabel` | Yeni çeyrek altın |
-| `Yarim` | `#yeniyarimLabel` | Yeni yarım altın |
-| `Ziynet` | `#yenitamLabel` | Yeni tam ziynet altını |
-| `PaketliHas` | `#ons` | Paketli has altın |
+| `Cumhuriyet` | `#ataDiscount` | Cumhuriyet altını; bu öğe sayfanın hazır olduğunu da gösterir |
+| `Ceyrek` | `#yeniceyrekDiscount` | Yeni çeyrek altın |
+| `Yarim` | `#yeniyarimDiscount` | Yeni yarım altın |
+| `Ziynet` | `#yenitamDiscount` | Yeni tam ziynet altını |
+| `PaketliHas` | `#paketlihasDiscount` | Paketli has altın |
 | `Dolar` | `#dolar` | USD/TRY kuru |
 | `Euro` | `#euro` | EUR/TRY kuru |
-| `Tarih` | `#clock` | Kaynak sayfadaki saat (metin) |
+| `Tarih` | `#header-clock` | Kaynak sayfadaki saat (metin) |
 
-Öğe sayfada yoksa alan `null` olur. Sayı olmayan metinler metin olarak kalır. Hatalar `code` ve `error` içeren bir JSON nesnesi döndürür; tüm kodlar [API başvurusunda](docs/api-reference.md#http-status-codes) listelenir.
+Fiyatlar kredi kartı fiyatı ("K.K Satış") değil, "Satış" sütunundaki nakit fiyattır. Öğe sayfada yoksa alan `null` olur. Sayı olmayan metinler metin olarak kalır. Hatalar `code` ve `error` içeren bir JSON nesnesi döndürür; tüm kodlar [API başvurusunda](docs/api-reference.md#http-status-codes) listelenir.
 
 ## Yapılandırma
 
