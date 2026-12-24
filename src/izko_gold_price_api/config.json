@@ -1,22 +1,22 @@
 {
   "url": {
-    "izko": "https://www.izko.org.tr/Home/GuncelKur",
+    "izko": "https://www.izko.org.tr/guncel-kur",
     "timeout": 10000,
     "cache_ttl": 30
   },
   "label": {
-    "22Ayar": "yirmiikiLabel",
-    "18Ayar": "onsekizLabel",
-    "14Ayar": "ondortLabel",
+    "22Ayar": "yirmiikiDiscount",
+    "18Ayar": "onsekizDiscount",
+    "14Ayar": "ondortDiscount",
     "GramAltin": "gramLabel",
-    "Cumhuriyet": "ataLabel",
-    "Ceyrek": "yeniceyrekLabel",
-    "Yarim": "yeniyarimLabel",
-    "Ziynet": "yenitamLabel",
-    "PaketliHas": "ons",
+    "Cumhuriyet": "ataDiscount",
+    "Ceyrek": "yeniceyrekDiscount",
+    "Yarim": "yeniyarimDiscount",
+    "Ziynet": "yenitamDiscount",
+    "PaketliHas": "paketlihasDiscount",
     "Dolar": "dolar",
     "Euro": "euro",
-    "Tarih": "clock"
+    "Tarih": "header-clock"
   },
   "api": {
     "port": 5000,

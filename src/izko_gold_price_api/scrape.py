@@ -4,6 +4,7 @@ import atexit
 import copy
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -14,7 +15,7 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 MAX_TIMEOUT_MS = 60000
 MIN_TIMEOUT_MS = 100
 
-# ponytail: thread-local persistent Playwright context + in-memory dict TTL cache;
+# ponytail: thread-local persistent Playwright browser + in-memory dict TTL cache;
 # upgrade to Redis + browser pool if multi-worker process fleet needs shared cache.
 _browser_local = threading.local()
 _cache_lock = threading.Lock()
@@ -58,29 +59,24 @@ def is_safe_http_url(url: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
-def _get_persistent_context():
-    ctx = getattr(_browser_local, "context", None)
+def _get_persistent_browser():
     browser = getattr(_browser_local, "browser", None)
-    if ctx is not None and browser is not None:
-        is_connected = getattr(browser, "is_connected", lambda: True)
-        if is_connected():
-            return ctx
+    if browser is not None:
+        if browser.is_connected():
+            return browser
         close_browser()
 
     from playwright.sync_api import sync_playwright
 
     pw = sync_playwright().start()
     browser = pw.chromium.launch(headless=True)
-    new_context_fn = getattr(browser, "new_context", None)
-    ctx = new_context_fn() if callable(new_context_fn) else browser
     _browser_local.playwright = pw
     _browser_local.browser = browser
-    _browser_local.context = ctx
-    return ctx
+    return browser
 
 
 def close_browser() -> None:
-    for attr, method in (("context", "close"), ("browser", "close"), ("playwright", "stop")):
+    for attr, method in (("browser", "close"), ("playwright", "stop")):
         obj = getattr(_browser_local, attr, None)
         setattr(_browser_local, attr, None)
         if obj is not None:
@@ -143,13 +139,13 @@ def scrape(
 
     page = None
     try:
-        context = _get_persistent_context()
-        page = context.new_page()
+        # browser.new_page() opens a private context. Sharing one would return stale prices, because
+        # the page repaints the last ones from localStorage. Its clock follows the browser's time zone.
+        page = _get_persistent_browser().new_page(timezone_id="Europe/Istanbul")
         page.goto(target_url, timeout=wait_timeout)
-        page.wait_for_selector(
-            selector=f'#{labels.get("Cumhuriyet", "ataLabel")}',
-            timeout=wait_timeout,
-        )
+        # The page shows "-" in every price until its first price message arrives, then fills all of them at once.
+        anchor = page.locator(f'#{labels.get("Cumhuriyet", "ataDiscount")}', has_text=re.compile(r"\d"))
+        anchor.wait_for(timeout=wait_timeout)
 
         for name, id_ in labels.items():
             element = page.query_selector(f"#{id_}")
